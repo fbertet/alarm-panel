@@ -1,0 +1,297 @@
+esphome:
+  name: alarm-panel
+  friendly_name: alarm-panel
+
+esp32:
+  board: lolin_s2_mini
+  framework:
+    type: esp-idf
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret alarm_panel_api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret alarm_panel_ota_password
+
+# use_address is required because device is on a separate network so mdns doesn't work
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  use_address: 192.168.40.133
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Alarm-Panel Fallback Hotspot"
+    password: !secret alarm_panel_fallback_ap_password
+
+captive_portal:
+
+## Mode Selector
+
+select:
+  - platform: template
+    name: "Mode"
+    id: mode_selector
+    optimistic: true
+    options:
+      - standby
+      - arming
+      - waiting
+      - alert
+    initial_option: standby
+    on_value:
+      then:
+        - lambda: |-
+            if (id(mode_selector).state == "standby") {
+              id(show_standby_mode).execute();
+            }
+            else if (id(mode_selector).state == "arming") {
+              id(start_arming_countdown).execute();
+              id(show_arming_mode).execute();
+            }
+            else if (id(mode_selector).state == "waiting") {
+              id(show_waiting_mode).execute();
+            }
+            else if (id(mode_selector).state == "alert") {
+              id(show_alert_mode).execute();
+            }
+
+### Ledstrip ###
+
+light:
+  - platform: esp32_rmt_led_strip
+    rgb_order: GRB
+    pin: GPIO37
+    num_leds: 8
+    chipset: ws2812
+    name: "LedStrip"
+    id: led_strip
+
+
+### Buzzer ###
+
+switch:
+  - platform: gpio
+    pin: GPIO16
+    name: "Buzzer Switch"
+    id: buzzer
+
+
+### RFID Reader ###
+
+event:
+  - platform: template
+    name: "Alarm Tag Event"
+    id: alarm_tag_event
+    device_class: "button"
+    event_types:
+      - "valid_tag"
+      - "wrong_tag"
+
+spi:
+  clk_pin: GPIO7
+  mosi_pin: GPIO11
+  miso_pin: GPIO9
+
+rc522_spi:
+  cs_pin: GPIO12
+  reset_pin: GPIO21
+
+  # FIXME Replace X and Y by your personal tags values.
+  # To know what your tag value, place it on the RFID Reader while looking at
+  # logs via EspHome.
+  on_tag:
+    then:
+      - lambda: |-
+          if (x == "X" || x == "Y") {
+            id(alarm_tag_event).trigger("valid_tag");
+            id(valid_tag_feedback).execute();
+          }
+          else {
+            id(alarm_tag_event).trigger("wrong_tag");
+            id(wrong_tag_feedback).execute();
+          }
+
+### OLED Screen ###
+
+globals:
+  - id: toggle_image
+    type: bool
+    initial_value: 'false'
+  - id: arming_countdown
+    type: int
+    restore_value: no
+    initial_value: '30'
+
+image:
+  defaults:
+    type: binary
+    resize: 124x64
+  images:
+    - file: "images/poppy.png"
+      id: poppy_image
+    - file: "images/poppyleft.png"
+      id: poppyleft_image
+    - file: "images/poppyright.png"
+      id: poppyright_image
+    - file: "images/poppydead.png"
+      id: poppydead_image
+    - file: "images/noisycolumn.png"
+      id: noisycolumn_image
+      resize: 2x64
+
+font:
+  - file: 'fonts/roboto.ttf'
+    id: roboto_font
+    size: 24
+
+i2c:
+  sda: GPIO8
+  scl: GPIO10
+  frequency: 300khz
+
+display:
+  - platform: ssd1306_i2c
+    id: oled_screen
+    model: "SH1106 128x64"
+    address: 0x3C
+    contrast: 25%
+    external_vcc: false
+    pages:
+      - id: blank_page
+        lambda: |-
+          it.image(124, 0, id(noisycolumn_image));
+      - id: valid_tag_page
+        lambda: |-
+          it.image(0, 0, id(poppy_image));
+          it.image(124, 0, id(noisycolumn_image));
+      - id: wrong_tag_page
+        lambda: |-
+          it.image(0, 0, id(poppydead_image));
+          it.image(124, 0, id(noisycolumn_image));
+      - id: arming_page
+        lambda: |-
+          it.printf(64, 28, id(roboto_font), TextAlign::CENTER, "%d", id(arming_countdown));
+          it.image(124, 0, id(noisycolumn_image));
+      - id: waiting_tag_page
+        lambda: |-
+          static unsigned long last_toggle = 0;
+          unsigned long now = millis();
+          if (now - last_toggle > 500) {  // 500 ms delay
+            last_toggle = now;
+            id(toggle_image) = !id(toggle_image);
+          }
+          if (id(toggle_image)) {
+            it.image(0, 0, id(poppyleft_image));
+          } else {
+            it.image(0, 0, id(poppyright_image));
+          }
+          it.image(124, 0, id(noisycolumn_image));
+
+### Scripts ###
+
+script:
+  - id: valid_tag_feedback
+    then:
+      - display.page.show: valid_tag_page
+      - light.turn_on:
+          id: led_strip
+          red: 0%
+          green: 100%
+          blue: 0%
+          brightness: 80%
+      - switch.turn_on: buzzer
+      - delay: 100ms
+      - switch.turn_off: buzzer
+      - delay: 100ms
+      - switch.turn_on: buzzer
+      - delay: 100ms
+      - switch.turn_off: buzzer
+      - delay: 5s
+      - select.set:
+          id: mode_selector
+          option: !lambda 'return id(mode_selector).state;'
+
+  - id: wrong_tag_feedback
+    then:
+      - display.page.show: wrong_tag_page
+      - light.turn_on:
+          id: led_strip
+          red: 100%
+          green: 0%
+          blue: 0%
+          brightness: 80%
+      - switch.turn_on: buzzer
+      - delay: 600ms
+      - switch.turn_off: buzzer
+      - delay: 5s
+      - select.set:
+          id: mode_selector
+          option: !lambda 'return id(mode_selector).state;'
+
+  - id: show_standby_mode
+    then:
+      - script.wait: valid_tag_feedback
+      - display.page.show: blank_page
+      - switch.turn_off: buzzer
+      - light.turn_off:
+          id: led_strip
+      - lambda: |-
+          id(arming_countdown) = 30;
+
+  # We wait for valid_tag_feedback script to finish before running show_arming_mode.
+  - id: show_arming_mode
+    then:
+      - script.wait: valid_tag_feedback
+      - display.page.show: arming_page
+      - light.turn_on:
+          id: led_strip
+          red: 100%
+          green: 65%
+          blue: 0%
+          brightness: 80%
+
+  # This one does not wait so it starts running in parallel to valid_tag_feedback script.
+  - id: start_arming_countdown
+    then:
+      - while:
+          condition:
+            lambda: 'return id(mode_selector).state != "standby" && id(arming_countdown) > 0;'
+          then:
+            - lambda: |-
+                id(arming_countdown) -= 1;
+            - delay: 1s
+
+  - id: show_waiting_mode
+    then:
+      - display.page.show: waiting_tag_page
+      - light.turn_on:
+          id: led_strip
+          red: 100%
+          green: 65%
+          blue: 0%
+          brightness: 80%
+
+  - id: show_alert_mode
+    then:
+      - display.page.show: wrong_tag_page
+      - light.turn_on:
+          id: led_strip
+          red: 100%
+          green: 0%
+          blue: 0%
+          brightness: 80%
+      - while:
+          condition:
+            lambda: 'return id(mode_selector).state == "alert";'
+          then:
+            - switch.turn_on: buzzer
+            - delay: 400ms
+            - switch.turn_off: buzzer
+            - delay: 400ms

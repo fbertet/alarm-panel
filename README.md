@@ -48,3 +48,16 @@ old recipees stickers:
 
 
 ## Software
+
+The software part is based on ESPHome.
+
+YAML configuration file to be found in `esphome/` directory.
+
+To flash it on the Lolin S2 Mini, use ESPHome.
+
+First time you'll need to do it with a cable and press RST button while
+maitaining O button on the board to put the ESP32 in the right mode.
+
+Next times you can use OTA updates :-)
+
+Don't forget to replace tags values in the yaml file.
