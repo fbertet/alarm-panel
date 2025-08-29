@@ -20,10 +20,15 @@ Project inspired by this youtube video: https://youtu.be/qzofMR-WtJw?si=PYulEtwf
 * 5 M3 8mm torx screws: https://fr.aliexpress.com/item/4000222500869.html
 * ELEGOO Matte White PLA: https://www.amazon.fr/ELEGOO-Imprimante-Pr%C3%A9cision-Dimensionnelle-Imprimantes/dp/B0D4Z8QT5T
 
+
+/!\ As of today, it looks like EspHome is not fully compatible with CH1116 screen.
+
+
 ### Case
 
 The case has to be 3D printed using an FDM printer.
 3D models can be found in `hardware/3D Files` directory.
+
 
 ### Wiring
 
@@ -33,12 +38,6 @@ Here are the connections to make:
 
 ![Wiring diagram](hardware/wiring/wiring_diagram.png)
 
-/!\ As of today it looks like EspHome is not fully compatible with screen. In
-fact, the two first columns of the screen are displaying noise. We tried
-multiple things (Using x_offset, different frequency, ...) but nothing worked.
-
-To gain some time, we finally decided to embrace the bug, displaying a fake
-noisy columns on the right of the screen too.
 
 ### Light leak
 
@@ -46,6 +45,9 @@ To avoid rfid reader and led-strip light leaks through the plastic, we used
 old recipees stickers:
 
 ![Alarm panel 3](hardware/pictures/alarm_panel_3.jpg)
+
+To fit in the case, some wires have to be soldered on top of the ESP, some
+others below the ESP.
 
 
 ## Software
@@ -56,9 +58,16 @@ YAML configuration file to be found in `esphome/` directory.
 
 To flash it on the Lolin S2 Mini, use ESPHome.
 
-First time you'll need to do it with a cable and press RST button while
-maitaining O button on the board to put the ESP32 in the right mode.
+First time you'll need to do it with a USB cable and press RST button while
+maintaining O button on the board to put the ESP32 in the right mode.
 
 Next times you can use OTA updates :-)
 
 Don't forget to replace tags values in the yaml file.
+
+/!\ As of today it looks like EspHome is not fully compatible with CH1116 screen.
+In fact, the two first columns of the screen are displaying noise. We tried
+multiple things (Using x_offset, different frequency, ...) but nothing worked.
+
+To gain some time, we finally decided to embrace the bug, displaying a fake
+noisy columns on the right of the screen too.
