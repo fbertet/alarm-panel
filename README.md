@@ -17,6 +17,7 @@ Project inspired by this youtube video: https://youtu.be/qzofMR-WtJw?si=PYulEtwf
 * ESP32 S2 Mini: https://fr.aliexpress.com/item/1005006246777213.html
 * WS2812B 144LED/m led-strip: https://fr.aliexpress.com/item/1005007982624217.html
 * 24 AWG wires: https://fr.aliexpress.com/item/1005007391168450.html
+* 5 M3 8mm torx screws: https://fr.aliexpress.com/item/4000222500869.html
 * ELEGOO Matte White PLA: https://www.amazon.fr/ELEGOO-Imprimante-Pr%C3%A9cision-Dimensionnelle-Imprimantes/dp/B0D4Z8QT5T
 
 ### Case
