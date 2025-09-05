@@ -85,6 +85,12 @@ switch:
     name: "Buzzer Switch"
     icon: "mdi:volume-high"
     id: buzzer
+  - platform: template
+    name: "Show Hour"
+    icon: "mdi:clock-time-ten"
+    id: show_hour_switch
+    optimistic: true
+    restore_mode: ALWAYS_OFF
 
 
 ### RFID Reader ###
@@ -124,6 +130,10 @@ rc522_spi:
 
 
 ### OLED Screen ###
+
+time:
+  - platform: homeassistant
+    id: ha_time
 
 globals:
   - id: arming_countdown
@@ -172,6 +182,9 @@ display:
     pages:
       - id: blank_page
         lambda: |-
+          if (id(show_hour_switch).state) {
+            it.strftime(64, 28, id(roboto_font), TextAlign::CENTER, "%H:%M", id(ha_time).now());
+          }
           it.image(124, 0, id(noisy_column_image));
       - id: valid_tag_page
         lambda: |-
