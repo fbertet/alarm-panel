@@ -2,9 +2,9 @@
 
 Project inspired by this youtube video: https://youtu.be/qzofMR-WtJw?si=PYulEtwfABFObON4&t=1020
 
-![Alarm panel 1](hardware/pictures/alarm_panel_1.jpg)
+![Alarm panel 1](docs/images/alarm_panel_1.jpg)
 
-![Alarm panel 2](hardware/pictures/alarm_panel_2.jpg)
+![Alarm panel 2](docs/images/alarm_panel_2.jpg)
 
 
 ## Hardware
@@ -27,7 +27,7 @@ Project inspired by this youtube video: https://youtu.be/qzofMR-WtJw?si=PYulEtwf
 ### Case
 
 The case has to be 3D printed using an FDM printer.
-3D models can be found in `hardware/3D Files` directory.
+3D models can be found in `hardware/3d-models` directory.
 
 
 ### Wiring
@@ -44,7 +44,7 @@ Here are the connections to make:
 To avoid rfid reader and led-strip light leaks through the plastic, we used
 old recipees stickers:
 
-![Alarm panel 3](hardware/pictures/alarm_panel_3.jpg)
+![Alarm panel 3](docs/images/alarm_panel_3.jpg)
 
 To fit in the case, some wires have to be soldered on top of the ESP, some
 others below the ESP.
