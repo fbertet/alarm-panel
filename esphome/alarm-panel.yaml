@@ -19,11 +19,13 @@ ota:
   - platform: esphome
     password: !secret alarm_panel_ota_password
 
-# use_address is required because device is on a separate network so mdns doesn't work
+# use_address is required in my case because my device is on dedicated VLAN
+# for IOT devices, so mdns doesn't work.
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
-  use_address: 192.168.40.133
+  # FIXME Replace this by your ESP32 IP address, needed to do OTA updates.
+  use_address: 192.168.1.X
 
   # Enable fallback hotspot (captive portal) in case wifi connection fails
   ap:
