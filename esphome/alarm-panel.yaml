@@ -33,6 +33,20 @@ wifi:
 captive_portal:
 
 
+## Global variables
+globals:
+  # FIXME Replace TAG_UID_1 and TAG_UID_2 by your personal tags values.
+  # To know what your tag value, place it on the RFID Reader while looking at
+  # the ESPHome logs.
+  - id: valid_tags
+    type: std::vector<std::string>
+    initial_value: '{"TAG_UID_1", "TAG_UID_2"}'
+  - id: arming_countdown
+    type: int
+    restore_value: no
+    initial_value: '30'
+
+
 ## Mode Selector
 
 select:
@@ -113,13 +127,10 @@ rc522_spi:
   cs_pin: GPIO12
   reset_pin: GPIO21
 
-  # FIXME Replace X and Y by your personal tags values.
-  # To know what your tag value, place it on the RFID Reader while looking at
-  # logs via EspHome.
   on_tag:
     then:
       - lambda: |-
-          if (x == "X" || x == "Y") {
+          if (std::find(id(valid_tags).begin(), id(valid_tags).end(), x) != id(valid_tags).end()) {
             id(alarm_tag_event).trigger("valid_tag");
             id(valid_tag_feedback).execute();
           }
@@ -134,12 +145,6 @@ rc522_spi:
 time:
   - platform: homeassistant
     id: ha_time
-
-globals:
-  - id: arming_countdown
-    type: int
-    restore_value: no
-    initial_value: '30'
 
 image:
   defaults:
